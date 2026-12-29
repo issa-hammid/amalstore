@@ -244,21 +244,6 @@ export default function ProductCard({ product, onColorClick, loading = false }) 
           {product.name}
         </h3>
 
-        <div className="flex items-center gap-2 mb-2 text-xs text-gray-600">
-          <span>الكمية:</span>
-          <span
-            className={`font-bold ${
-              displayStock > 10
-                ? "text-green-600"
-                : displayStock > 0
-                ? "text-yellow-600"
-                : "text-red-600"
-            }`}
-          >
-            {displayStock}
-          </span>
-        </div>
-
         {displayStock <= 0 && (
           <div className="mb-2 text-red-500 text-xs bg-red-50 px-2 py-1 rounded border border-red-200">
             ⚠️ غير متوفر

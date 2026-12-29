@@ -412,17 +412,6 @@ export default function CartSidebar() {
                       </button>
                     </div>
 
-                    {/* معلومات المخزون */}
-                    <div className="flex items-center gap-2 mt-2 text-xs">
-                      <span className="text-gray-500">المخزون:</span>
-                      <span className={`font-bold ${
-                        item.maxStock > 10 ? 'text-green-600' : 
-                        item.maxStock > 0 ? 'text-yellow-600' : 'text-red-600'
-                      }`}>
-                        {item.maxStock}
-                      </span>
-                    </div>
-
                     {/* رسالة نفاذ الكمية */}
                     {item.quantity >= item.maxStock && (
                       <p className="text-red-500 text-xs mt-2 bg-red-50 px-2 py-1 rounded border border-red-200">
