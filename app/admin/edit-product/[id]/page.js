@@ -28,6 +28,9 @@ export default function EditProductPage() {
     main: null,
     colors: [],
   });
+  const [existingExtraImages, setExistingExtraImages] = useState([]);
+  const [newExtraImages, setNewExtraImages] = useState([]);
+  const [newExtraPreviews, setNewExtraPreviews] = useState([]);
 
   // 🟢 جلب بيانات المنتج والتصنيفات
   useEffect(() => {
@@ -76,6 +79,8 @@ export default function EditProductPage() {
             const colorPreviews = product.colors.map(color => color.image || null);
             setImagePreviews(prev => ({ ...prev, colors: colorPreviews }));
           }
+
+          setExistingExtraImages(Array.isArray(product.images) ? product.images : []);
 
         } else {
           alert("المنتج غير موجود");
@@ -192,6 +197,13 @@ export default function EditProductPage() {
       if (formData.image && typeof formData.image !== 'string') {
         fd.append("image", formData.image);
       }
+
+      // الصور الإضافية
+      fd.append("hasExtraImagesUpdate", "true");
+      fd.append("existingImages", JSON.stringify(existingExtraImages));
+      newExtraImages.forEach((file) => {
+        fd.append("extraImages", file);
+      });
 
       // الألوان
       formData.colors.forEach((color, index) => {
@@ -377,6 +389,77 @@ export default function EditProductPage() {
                 alt="معاينة الصورة الرئيسية" 
                 className="h-32 w-32 object-cover rounded-lg border-2 border-yellow-500 shadow-md"
               />
+            </div>
+          )}
+        </div>
+
+        {/* صور إضافية للمنتج */}
+        <div className="bg-amber-50/50 border border-amber-200 rounded-xl p-4">
+          <label className="block mb-2 text-gray-800 font-medium">
+            صور إضافية للمنتج <span className="text-gray-400 font-normal text-sm">(اختياري - تظهر في معرض الصور بجانب الرئيسية)</span>
+          </label>
+          <input
+            type="file"
+            multiple
+            accept="image/*"
+            onChange={(e) => {
+              const files = Array.from(e.target.files || []);
+              if (files.length === 0) return;
+              setNewExtraImages((prev) => [...prev, ...files]);
+              files.forEach((file) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                  setNewExtraPreviews((prev) => [...prev, reader.result]);
+                };
+                reader.readAsDataURL(file);
+              });
+              e.target.value = "";
+            }}
+            className="w-full p-2 bg-white rounded-lg border border-gray-300 focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+          />
+
+          {(existingExtraImages.length > 0 || newExtraPreviews.length > 0) && (
+            <div className="mt-3 flex flex-wrap gap-3">
+              {existingExtraImages.map((src, idx) => (
+                <div key={`existing-${idx}`} className="relative">
+                  <img
+                    src={src}
+                    alt={`صورة حالية ${idx + 1}`}
+                    className="h-24 w-24 object-cover rounded-lg border-2 border-yellow-500 shadow-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExistingExtraImages((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600 shadow"
+                    title="حذف الصورة"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+
+              {newExtraPreviews.map((src, idx) => (
+                <div key={`new-${idx}`} className="relative">
+                  <img
+                    src={src}
+                    alt={`صورة جديدة ${idx + 1}`}
+                    className="h-24 w-24 object-cover rounded-lg border-2 border-emerald-500 shadow-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewExtraImages((prev) => prev.filter((_, i) => i !== idx));
+                      setNewExtraPreviews((prev) => prev.filter((_, i) => i !== idx));
+                    }}
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600 shadow"
+                    title="حذف الصورة"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
             </div>
           )}
         </div>

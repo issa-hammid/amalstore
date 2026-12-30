@@ -877,17 +877,25 @@ export default function ProductDetailPage() {
           const prod = data.product;
           setProduct(prod);
           
-          const firstColor = prod.colors?.find(c => c.image) || prod.colors?.[0];
+          const hasColors = prod.colors && prod.colors.length > 0;
+          const firstAvailableColor = hasColors
+            ? (prod.colors.find(c => (c.stock ?? 0) > 0) || prod.colors[0])
+            : null;
+          const firstImageColor = hasColors ? prod.colors.find(c => c.image) : null;
+
           if (prod.image) {
             setSelectedImage(prod.image);
-            setSelectedColor(null);
-          } else if (firstColor) {
-            setSelectedImage(firstColor.image || '');
-            setSelectedColor(firstColor);
+          } else if (firstAvailableColor?.image) {
+            setSelectedImage(firstAvailableColor.image);
+          } else if (prod.images?.length > 0) {
+            setSelectedImage(prod.images[0]);
+          } else if (firstImageColor?.image) {
+            setSelectedImage(firstImageColor.image);
           } else {
             setSelectedImage('');
-            setSelectedColor(null);
           }
+
+          setSelectedColor(hasColors ? firstAvailableColor : null);
           
           // جلب المنتجات المشابهة بعد تحميل المنتج
           const catId = prod.category?._id || prod.category;
@@ -948,12 +956,11 @@ export default function ProductDetailPage() {
       const colorForImage = product.colors.find(color => color.image === image);
       if (colorForImage) {
         setSelectedColor(colorForImage);
-      } else if (image === product.image) {
-        setSelectedColor(null);
+        setQuantity(1);
       }
+    } else {
+      setQuantity(1);
     }
-    
-    setQuantity(1);
   };
 
   const handleQuantityChange = (newQuantity) => {
@@ -992,7 +999,7 @@ export default function ProductDetailPage() {
     }
 
     if (quantity > availableStock) {
-      notify.error(`الكمية المطلوبة (${quantity}) تتجاوز الكمية المتاحة (${availableStock})`);
+      notify.error("الكمية المطلوبة غير متوفرة حالياً");
       return;
     }
 
@@ -1074,6 +1081,13 @@ export default function ProductDetailPage() {
   const allImages = [];
   if (product.image) {
     allImages.push(product.image);
+  }
+  if (Array.isArray(product.images) && product.images.length > 0) {
+    product.images.forEach(img => {
+      if (img && !allImages.includes(img)) {
+        allImages.push(img);
+      }
+    });
   }
   if (product.colors && product.colors.length > 0) {
     product.colors.forEach(color => {
@@ -1190,15 +1204,11 @@ export default function ProductDetailPage() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-gray-600">الكمية المتوفرة:</span>
-                  <span className={`font-bold ${
-                    availableStock > 10 ? 'text-green-600' : 
-                    availableStock > 0 ? 'text-yellow-600' : 'text-red-600'
-                  }`}>
-                    {availableStock}
-                  </span>
-                </div>
+                {availableStock <= 0 && (
+                  <div className="inline-flex items-center gap-2 text-sm text-red-600 bg-red-50 px-3 py-1.5 rounded-lg border border-red-200">
+                    <span>⚠️ غير متوفر حالياً</span>
+                  </div>
+                )}
 
                 <div className="text-gray-700 leading-relaxed">
                   <h3 className="font-semibold text-lg mb-2">الوصف:</h3>
@@ -1209,32 +1219,6 @@ export default function ProductDetailPage() {
                   <div className="space-y-3">
                     <h3 className="font-semibold text-lg">الألوان المتاحة:</h3>
                     <div className="flex gap-3 flex-wrap">
-                      {product.image && (
-                        <button
-                          onClick={() => {
-                            setSelectedColor(null);
-                            setSelectedImage(product.image);
-                            setQuantity(1);
-                          }}
-                          className={`flex items-center gap-2 px-4 py-2 rounded-lg border-2 transition-all ${
-                            !selectedColor && selectedImage === product.image
-                              ? 'border-amber-400 bg-amber-50 ring-2 ring-amber-200'
-                              : 'border-gray-300 hover:border-amber-400'
-                          }`}
-                        >
-                          <img
-                            src={getOptimizedImageUrl(product.image, { thumbnail: true })}
-                            alt="أساسي"
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            onError={handleImageError}
-                            className="w-8 h-8 rounded-full object-cover"
-                          />
-                          {/* <span className="text-sm">أساسي</span> */}
-                          <span className="text-xs text-gray-500">({product.stock})</span>
-                        </button>
-                      )}
-
                       {product.colors.map((color, index) => (
                         <button
                           key={index}
@@ -1260,7 +1244,6 @@ export default function ProductDetailPage() {
                             </div>
                           )}
                           <span className="text-sm">{color.colorName}</span>
-                          <span className="text-xs text-gray-500">({color.stock})</span>
                         </button>
                       ))}
                     </div>

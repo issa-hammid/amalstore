@@ -28,6 +28,7 @@ export default function AddProductPage() {
     name: "",
     description: "",
     image: null,
+    extraImages: [],
     price: "",
     oldPrice: "",
     discountPercent: "",
@@ -41,6 +42,7 @@ export default function AddProductPage() {
   const [uploading, setUploading] = useState(false);
   const [imagePreviews, setImagePreviews] = useState({
     main: null,
+    extra: [],
     colors: [],
   });
 
@@ -246,6 +248,12 @@ export default function AddProductPage() {
       fd.append("image", formData.image);
     }
 
+    if (formData.extraImages && formData.extraImages.length > 0) {
+      formData.extraImages.forEach((file) => {
+        fd.append("extraImages", file);
+      });
+    }
+
     // 🟢 الألوان (بس اللي فيهم قيمة)
     formData.colors.forEach((color, index) => {
       if (color.colorName) {
@@ -272,6 +280,7 @@ export default function AddProductPage() {
         name: "",
         description: "",
         image: null,
+        extraImages: [],
         price: "",
         oldPrice: "",
         discountPercent: "",
@@ -282,6 +291,7 @@ export default function AddProductPage() {
       });
       setImagePreviews({
         main: null,
+        extra: [],
         colors: [],
       });
     } else {
@@ -472,6 +482,69 @@ export default function AddProductPage() {
             <p className="text-sm text-gray-500 mt-1">
                تم اختيار الصورة: {formData.image.name}
             </p>
+          )}
+        </div>
+
+        {/* صور إضافية للمنتج */}
+        <div className="bg-amber-50/50 border border-amber-200 rounded-xl p-4">
+          <label className="block mb-2 text-gray-800 font-medium">
+            صور إضافية للمنتج <span className="text-gray-400 font-normal text-sm">(اختياري - تظهر في معرض الصور بجانب الرئيسية)</span>
+          </label>
+          <input
+            type="file"
+            multiple
+            accept="image/*"
+            onChange={(e) => {
+              const files = Array.from(e.target.files || []);
+              if (files.length === 0) return;
+              setFormData((prev) => ({
+                ...prev,
+                extraImages: [...(prev.extraImages || []), ...files],
+              }));
+              files.forEach((file) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                  setImagePreviews((prev) => ({
+                    ...prev,
+                    extra: [...(prev.extra || []), reader.result],
+                  }));
+                };
+                reader.readAsDataURL(file);
+              });
+              e.target.value = "";
+            }}
+            className="w-full p-2 bg-white rounded-lg border border-gray-300 focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+          />
+
+          {imagePreviews.extra && imagePreviews.extra.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-3">
+              {imagePreviews.extra.map((src, idx) => (
+                <div key={idx} className="relative group">
+                  <img
+                    src={src}
+                    alt={`صورة إضافية ${idx + 1}`}
+                    className="h-24 w-24 object-cover rounded-lg border-2 border-amber-400 shadow-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData((prev) => ({
+                        ...prev,
+                        extraImages: prev.extraImages.filter((_, i) => i !== idx),
+                      }));
+                      setImagePreviews((prev) => ({
+                        ...prev,
+                        extra: prev.extra.filter((_, i) => i !== idx),
+                      }));
+                    }}
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600 shadow"
+                    title="حذف الصورة"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 

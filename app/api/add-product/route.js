@@ -711,7 +711,7 @@ export async function POST(req) {
     const isFeatured = formData.get("isFeatured") === "true";
 
     const stockRaw = formData.get("stock");
-    const stock = stockRaw ? parseInt(stockRaw) : undefined;
+    let stock = stockRaw ? parseInt(stockRaw) : undefined;
 
     // 🟢 التصنيف
     const categoryId = formData.get("category");
@@ -739,6 +739,32 @@ export async function POST(req) {
       });
 
       mainImageUrl = uploadResult.url;
+    }
+
+    // 🟢 رفع الصور الإضافية للمنتج
+    const extraImageUrls = [];
+    const extraImagePublicIds = [];
+    const extraImageFiles = formData.getAll("extraImages");
+
+    if (extraImageFiles && extraImageFiles.length > 0) {
+      const imagekit = getImageKit();
+      for (const file of extraImageFiles) {
+        if (file && typeof file !== "string" && file.size > 0) {
+          const arrayBuffer = await file.arrayBuffer();
+          const buffer = Buffer.from(arrayBuffer);
+          const uploadResult = await imagekit.upload({
+            file: buffer,
+            fileName: file.name,
+            folder: "/products/gallery",
+          });
+          if (uploadResult && uploadResult.url) {
+            extraImageUrls.push(uploadResult.url);
+            if (uploadResult.fileId) {
+              extraImagePublicIds.push(uploadResult.fileId);
+            }
+          }
+        }
+      }
     }
 
     // 🟢 الألوان
@@ -805,6 +831,8 @@ export async function POST(req) {
       ...(stock !== undefined && { stock }),
       ...(category && { category }),
       ...(mainImageUrl && { image: mainImageUrl }),
+      ...(extraImageUrls.length > 0 && { images: extraImageUrls }),
+      ...(extraImagePublicIds.length > 0 && { imagesPublicIds: extraImagePublicIds }),
       isFeatured,
       ...(processedColors.length > 0 && { colors: processedColors }),
     };

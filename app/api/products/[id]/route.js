@@ -342,24 +342,9 @@
 
 
 import { NextResponse } from "next/server";
-import mongoose from "mongoose";
 import { uploadToImageKit, deleteFromImageKit } from "../../../lib/imagekit";
 import { connectMongoDB } from "@/app/DBconfig/mongoDB";
-
-const ProductSchema = new mongoose.Schema({
-  name: String,
-  description: String,
-  image: String,
-  price: Number,
-  oldPrice: Number,
-  discountPercent: Number,
-  isFeatured: Boolean,
-  stock: Number,
-  category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category' },
-  colors: Array,
-}, { timestamps: true });
-
-const Product = mongoose.models.Product || mongoose.model("Product", ProductSchema);
+import Product from "@/app/models/product";
 
 export async function GET(request, { params }) {
   try {
@@ -502,6 +487,57 @@ export async function PUT(request, { params }) {
       }
     }
 
+    // 1.5 معالجة الصور الإضافية للمنتج
+    const hasExtraImagesUpdate = formData.get("hasExtraImagesUpdate") === "true";
+    if (hasExtraImagesUpdate) {
+      let keptImages = [];
+      try {
+        keptImages = JSON.parse(formData.get("existingImages") || "[]");
+        if (!Array.isArray(keptImages)) keptImages = [];
+      } catch {
+        keptImages = [];
+      }
+
+      const oldImages = Array.isArray(existingProduct.images) ? existingProduct.images : [];
+      const oldPublicIds = Array.isArray(existingProduct.imagesPublicIds) ? existingProduct.imagesPublicIds : [];
+      const keptPublicIds = [];
+
+      for (let i = 0; i < oldImages.length; i++) {
+        const oldUrl = oldImages[i];
+        const oldPid = oldPublicIds[i];
+        if (keptImages.includes(oldUrl)) {
+          if (oldPid) keptPublicIds.push(oldPid);
+        } else if (oldPid) {
+          try {
+            await deleteFromImageKit(oldPid);
+          } catch (err) {
+            console.error("⚠️ فشل حذف صورة إضافية قديمة:", err);
+          }
+        }
+      }
+
+      const newExtraFiles = formData.getAll("extraImages");
+      const uploadedUrls = [];
+      const uploadedPublicIds = [];
+
+      for (const file of newExtraFiles) {
+        if (file && typeof file !== "string" && file.size > 0) {
+          try {
+            const res = await uploadToImageKit(file, "products/gallery");
+            if (res && res.url) {
+              uploadedUrls.push(res.url);
+              if (res.fileId) uploadedPublicIds.push(res.fileId);
+            }
+          } catch (err) {
+            console.error("❌ فشل في رفع صورة إضافية:", err);
+          }
+        }
+      }
+
+      updateData.images = [...keptImages, ...uploadedUrls];
+      updateData.imagesPublicIds = [...keptPublicIds, ...uploadedPublicIds];
+    }
+
     // 2. معالجة الألوان - تحسين التعامل مع القيم الفارغة
     const processedColors = [];
     let colorCount = 0;
@@ -618,6 +654,14 @@ export async function DELETE(request, { params }) {
     if (existingProduct.imagePublicId) {
       console.log("🗑️ جاري حذف الصورة الرئيسية...");
       await deleteFromImageKit(existingProduct.imagePublicId);
+    }
+
+    if (Array.isArray(existingProduct.imagesPublicIds) && existingProduct.imagesPublicIds.length > 0) {
+      for (const pid of existingProduct.imagesPublicIds) {
+        if (pid) {
+          await deleteFromImageKit(pid);
+        }
+      }
     }
 
     if (existingProduct.colors && existingProduct.colors.length > 0) {

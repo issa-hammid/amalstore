@@ -194,8 +194,8 @@ export default function ProductCard({ product, onColorClick, loading = false }) 
   const hasColors = product.colors && product.colors.length > 0;
 
   const handleAddToCart = () => {
-    const colorToAdd = product.currentColor || (!product.image && hasColors ? (product.colors.find(c => c.stock > 0) || product.colors[0]) : null);
-    const imageToAdd = displayImage || colorToAdd?.image || product.image || "";
+    const colorToAdd = product.currentColor || (hasColors ? (product.colors.find(c => (c.stock ?? 0) > 0) || product.colors[0]) : null);
+    const imageToAdd = (colorToAdd && colorToAdd.image) ? colorToAdd.image : (displayImage || product.image || "");
     addToCart(product, colorToAdd, imageToAdd);
     notify.success("تم إضافة المنتج بنجاح");
   };
@@ -260,34 +260,12 @@ export default function ProductCard({ product, onColorClick, loading = false }) 
         {/* ألوان المنتج */}
         {hasColors && (
           <div className="flex gap-1 mb-3 flex-wrap">
-            {/* عرض زر الصورة الأساسية فقط إذا كانت موجودة */}
-            {product.image && (
-              <button
-                onClick={() => onColorClick(product._id, null, true)}
-                className={`w-8 h-8 rounded-full border overflow-hidden transition-all duration-200 hover:scale-110 ${
-                  displayImage === product.image
-                    ? "border-yellow-400 ring-1 ring-yellow-200"
-                    : "border-gray-300 hover:border-yellow-400"
-                }`}
-                title="الصورة الأساسية"
-              >
-                <img
-                  src={getOptimizedImageUrl(product.image, { thumbnail: true })}
-                  alt="أساسي"
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  onError={handleImageError}
-                  className="w-full h-full object-cover"
-                />
-              </button>
-            )}
-
             {product.colors.map((color, index) => (
               <button
                 key={index}
                 onClick={() => onColorClick(product._id, color)}
                 className={`w-8 h-8 rounded-full border overflow-hidden transition-all duration-200 hover:scale-110 ${
-                  displayImage === color.image || (product.currentColor && product.currentColor.colorName === color.colorName)
+                  product.currentColor && product.currentColor.colorName === color.colorName
                     ? "border-yellow-400 ring-1 ring-yellow-200"
                     : "border-gray-300 hover:border-yellow-400"
                 }`}

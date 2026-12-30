@@ -16,6 +16,17 @@ const ProductSchema = new Schema(
       type: String,
       // 
     },
+    imagePublicId: {
+      type: String,
+    },
+    images: {
+      type: [String],
+      default: [],
+    },
+    imagesPublicIds: {
+      type: [String],
+      default: [],
+    },
     price: {
       type: Number,
       // 
@@ -47,8 +58,12 @@ const ProductSchema = new Schema(
       },
     ],
   },
-  { timestamps: true }
+  { timestamps: true, strict: false }
 );
 
-const Product = models.Product || mongoose.model("Product", ProductSchema);
+if (mongoose.models && mongoose.models.Product) {
+  delete mongoose.models.Product;
+}
+
+const Product = mongoose.models.Product || mongoose.model("Product", ProductSchema);
 export default Product;
